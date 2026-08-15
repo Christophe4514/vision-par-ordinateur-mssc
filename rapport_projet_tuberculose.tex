@@ -1,0 +1,277 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage[french]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{float}
+\usepackage[numbers,sort&compress]{natbib}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=blue,
+    urlcolor=blue
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Vision par Ordinateur — M2 IA\_SD}
+\lhead{UNIKIN}
+\rfoot{\thepage}
+
+\titleformat{\chapter}[hang]{\normalfont\huge\bfseries}{\thechapter.}{1em}{}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!10},
+    keywordstyle=\color{blue},
+    commentstyle=\color{green!50!black}
+}
+
+\newcommand{\groupmembername}[1]{\item #1}
+
+\title{
+    \vspace{-2cm}
+    \includegraphics[width=0.25\textwidth]{unikin_logo.png}\\[0.5cm]
+    {\large UNIVERSITÉ DE KINSHASA (UNIKIN)}\\
+    {\normalsize Faculté des Sciences et Technologies}\\
+    {\normalsize Département de Mathématiques, Statistique et Informatique}\\
+    {\normalsize Master 2 — Intelligence Artificielle \& Science des Données (IA\_SD)}\\[1.5cm]
+    \rule{\linewidth}{0.5mm}\\[0.4cm]
+    {\Huge \bfseries Analyse automatique de radiographies pulmonaires \\ pour l'aide au diagnostic de la tuberculose}\\[0.3cm]
+    \rule{\linewidth}{0.5mm}\\[1cm]
+    {\large Rapport de projet — Cours de Vision par Ordinateur}\\
+    {\large Sujet n\textdegree~10}
+}
+
+\author{
+    \begin{tabular}{ll}
+    \textbf{Enseignant :} & Pr. Dr. Batubenga JD \\
+    \textbf{Encadrant :} & Doctorant Alidor Mbayandjambe \\[0.5cm]
+    \end{tabular}\\
+    \textbf{Groupe n\textdegree~:} \underline{\hspace{2cm}}\\[0.3cm]
+    \textbf{Membres du groupe :}
+    \begin{enumerate}
+        \groupmembername{Nom Prénom 1}
+        \groupmembername{Nom Prénom 2}
+        \groupmembername{Nom Prénom 3}
+    \end{enumerate}
+}
+
+\date{Année académique 2025 -- 2026}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+La tuberculose (TB) demeure l'une des principales causes de mortalité par maladie infectieuse dans le monde, et particulièrement en République Démocratique du Congo, où l'accès à des radiologues qualifiés reste limité en dehors des grands centres urbains. Ce projet propose un système de vision par ordinateur basé sur les réseaux de neurones convolutifs (CNN) pour la classification automatique de radiographies thoraciques en deux catégories : \textit{Normal} et \textit{Tuberculosis}. Deux architectures sont comparées : un CNN conçu \textit{from scratch} et un modèle par transfert d'apprentissage (DenseNet121 pré-entraîné sur ImageNet). Les modèles sont entraînés et évalués sur le jeu de données public \textit{Tuberculosis (TB) Chest X-ray Database} (Kaggle), avec des métriques adaptées au contexte médical (sensibilité, spécificité, AUC-ROC), et complétés par une analyse d'interprétabilité via Grad-CAM. Les résultats obtenus et leurs limites sont discutés, ainsi que les perspectives de déploiement dans le contexte sanitaire congolais.
+
+\textbf{Mots-clés :} tuberculose, radiographie thoracique, apprentissage profond, CNN, transfert d'apprentissage, Grad-CAM, aide au diagnostic.
+
+\chapter{Introduction}
+
+\section{Contexte général}
+La tuberculose (TB) est une maladie infectieuse causée par la bactérie \textit{Mycobacterium tuberculosis}, qui touche principalement les poumons. Selon l'Organisation Mondiale de la Santé, elle demeure l'une des dix premières causes de décès dans le monde et la première cause de décès par agent infectieux unique, avant la COVID-19. La République Démocratique du Congo fait partie des pays à forte charge de morbidité tuberculeuse, avec un accès inégal aux infrastructures de diagnostic radiologique et à l'expertise humaine nécessaire pour interpréter les clichés thoraciques.
+
+La radiographie thoracique (Chest X-Ray) constitue un outil de dépistage rapide, peu coûteux et largement disponible, mais son interprétation reste dépendante de la disponibilité de radiologues expérimentés, souvent rares dans les zones rurales ou les structures de santé périphériques. L'automatisation de cette interprétation via des techniques de vision par ordinateur et d'apprentissage profond constitue donc un levier potentiel important d'amélioration de l'accès au diagnostic.
+
+\section{Problématique}
+Comment concevoir un système de vision par ordinateur fiable, capable d'analyser automatiquement une radiographie thoracique afin d'aider au dépistage de la tuberculose, tout en restant suffisamment interprétable pour être exploitable par un personnel médical non spécialisé en radiologie ?
+
+\section{Objectifs du projet}
+\begin{itemize}
+    \item Construire un pipeline complet de classification d'images médicales (prétraitement, augmentation, entraînement, évaluation) ;
+    \item Comparer les performances d'un CNN entraîné \textit{from scratch} à celles d'un modèle pré-entraîné (transfert d'apprentissage) ;
+    \item Évaluer les modèles selon des métriques cliniquement pertinentes (sensibilité, spécificité, AUC) plutôt que la seule exactitude globale ;
+    \item Fournir une interprétation visuelle des décisions du modèle via la méthode Grad-CAM ;
+    \item Discuter les limites et les conditions d'un déploiement responsable d'un tel outil dans le contexte congolais.
+\end{itemize}
+
+\section{Organisation du rapport}
+Ce rapport est structuré comme suit : le chapitre 2 présente une revue de la littérature sur la détection automatisée de la tuberculose par imagerie médicale. Le chapitre 3 décrit le jeu de données utilisé. Le chapitre 4 détaille la méthodologie et les architectures proposées. Le chapitre 5 présente les résultats expérimentaux. Le chapitre 6 discute ces résultats, leurs limites et les enjeux éthiques associés. Le chapitre 7 conclut et propose des perspectives.
+
+\chapter{Revue de la littérature}
+
+\section{Détection de la tuberculose par imagerie assistée par ordinateur}
+Les premiers travaux sur le diagnostic assisté par ordinateur (Computer-Aided Diagnosis, CAD) de la tuberculose reposaient sur des descripteurs d'images classiques (texture, forme) combinés à des classifieurs statistiques. Les jeux de données historiques \textit{Montgomery County} et \textit{Shenzhen Hospital}, introduits par Jaeger et al. \cite{jaeger2014two}, ont servi de référence pour de nombreuses études ultérieures, malgré leur taille réduite (respectivement 138 et 662 images).
+
+\section{Apport de l'apprentissage profond}
+Avec l'essor des réseaux de neurones convolutifs, plusieurs études ont démontré la supériorité des approches d'apprentissage profond sur les méthodes classiques. Rahman et al. \cite{rahman2020reliable} proposent une base de données étendue (\textit{TB Chest X-ray Database}) associée à une méthodologie combinant segmentation pulmonaire, classification par CNN et visualisation des zones d'intérêt, atteignant des performances élevées (exactitude supérieure à 97\% dans certaines configurations). D'autres travaux comparent différentes architectures pré-entraînées (VGG, ResNet, DenseNet, SqueezeNet) par transfert d'apprentissage, ce dernier s'avérant particulièrement adapté au contexte médical où les jeux de données annotés sont généralement de taille limitée.
+
+\section{Interprétabilité des modèles en imagerie médicale}
+L'adoption clinique des systèmes de CAD repose en grande partie sur leur interprétabilité. Les méthodes de type Grad-CAM (Gradient-weighted Class Activation Mapping) permettent de visualiser les régions de l'image ayant le plus contribué à la décision du réseau, offrant ainsi un moyen de vérifier la cohérence clinique des prédictions et de renforcer la confiance des praticiens envers l'outil.
+
+\section{Synthèse et positionnement du projet}
+Le présent projet s'inscrit dans la continuité de ces travaux en combinant : (i) une comparaison systématique entre un modèle \textit{from scratch} et un modèle par transfert d'apprentissage, (ii) une évaluation orientée métriques cliniques plutôt que seule exactitude, et (iii) une étude d'interprétabilité par Grad-CAM, avec une réflexion sur l'applicabilité au contexte sanitaire de la RDC.
+
+\chapter{Jeu de données}
+
+\section{Source}
+Le jeu de données principal utilisé est le \textbf{\textit{Tuberculosis (TB) Chest X-ray Database}}, disponible publiquement sur la plateforme Kaggle à l'adresse suivante :
+
+\begin{center}
+\url{https://www.kaggle.com/datasets/tawsifurrahman/tuberculosis-tb-chest-xray-dataset}
+\end{center}
+
+Ce jeu de données a été constitué par une équipe de chercheurs de l'Université du Qatar et de l'Université de Dhaka (Bangladesh), en collaboration avec des experts médicaux, et documenté dans Rahman et al. \cite{rahman2020reliable}.
+
+\section{Description}
+La base contient, dans sa portion publiquement accessible :
+\begin{itemize}
+    \item \textbf{3500} images de radiographies thoraciques de la classe \textit{Normal} ;
+    \item \textbf{700} images de radiographies thoraciques de la classe \textit{Tuberculosis} ;
+    \item des masques de segmentation pulmonaire associés à chaque image ;
+    \item un sous-ensemble additionnel (environ 2800 images TB) disponible sur demande auprès du portail NIAID TB, sous accord de partage de données.
+\end{itemize}
+
+Toutes les images sont au format PNG, en niveaux de gris, de résolution variable (redimensionnées à $224 \times 224$ pixels lors du prétraitement).
+
+\begin{table}[H]
+\centering
+\caption{Composition du jeu de données}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Classe} & \textbf{Nombre d'images} & \textbf{Proportion} \\
+\midrule
+Normal & 3500 & 83,3\% \\
+Tuberculosis & 700 & 16,7\% \\
+\midrule
+\textbf{Total} & \textbf{4200} & \textbf{100\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Déséquilibre des classes}
+Le déséquilibre marqué entre les deux classes (ratio d'environ 5:1) constitue un défi méthodologique important : un modèle naïf pourrait atteindre une exactitude élevée en prédisant systématiquement la classe majoritaire, sans valeur clinique réelle. Ce déséquilibre est traité par pondération des classes (\textit{class weighting}) lors de l'entraînement et par le choix de métriques d'évaluation adaptées (voir chapitre 5).
+
+\section{Partitionnement des données}
+Le jeu de données est divisé de manière stratifiée en trois sous-ensembles :
+\begin{itemize}
+    \item \textbf{Entraînement} : 70\% ;
+    \item \textbf{Validation} : 15\% ;
+    \item \textbf{Test} : 15\%.
+\end{itemize}
+La stratification garantit une proportion représentative des deux classes dans chaque sous-ensemble.
+
+\chapter{Méthodologie}
+
+\section{Vue d'ensemble du pipeline}
+Le pipeline proposé comprend les étapes suivantes : (1) chargement et exploration des données, (2) prétraitement et augmentation, (3) entraînement de deux architectures de classification, (4) évaluation comparative, (5) interprétabilité par Grad-CAM.
+
+\section{Prétraitement}
+\begin{itemize}
+    \item Redimensionnement de toutes les images à $224 \times 224 \times 3$ pixels ;
+    \item Normalisation des intensités de pixels dans l'intervalle $[0, 1]$ ;
+    \item Conversion en trois canaux (réplication du canal niveaux de gris) pour compatibilité avec les modèles pré-entraînés sur ImageNet.
+\end{itemize}
+
+\section{Augmentation de données}
+Afin de limiter le risque de sur-apprentissage compte tenu de la taille limitée du jeu de données, les transformations suivantes sont appliquées uniquement sur l'ensemble d'entraînement :
+\begin{itemize}
+    \item Rotation aléatoire ($\pm 15\degree$) ;
+    \item Translation horizontale et verticale ($\pm 10\%$) ;
+    \item Zoom aléatoire ($\pm 15\%$) ;
+    \item Retournement horizontal.
+\end{itemize}
+
+\section{Architectures des modèles}
+
+\subsection{Modèle Baseline (CNN from scratch)}
+Un réseau convolutif séquentiel composé de quatre blocs [Convolution + BatchNormalization + MaxPooling], suivi d'un \textit{Global Average Pooling}, d'une couche dense de 128 neurones avec Dropout (0,5), et d'une couche de sortie sigmoïde pour la classification binaire.
+
+\subsection{Modèle par transfert d'apprentissage (DenseNet121)}
+Le modèle DenseNet121, pré-entraîné sur ImageNet, est utilisé comme extracteur de caractéristiques. L'entraînement se déroule en deux phases :
+\begin{enumerate}
+    \item \textbf{Phase 1 — Entraînement de la tête de classification} : les poids du DenseNet121 sont gelés ; seules les couches denses ajoutées sont entraînées.
+    \item \textbf{Phase 2 — Fine-tuning} : les 30 dernières couches du DenseNet121 sont dégelées et ré-entraînées avec un taux d'apprentissage réduit ($10^{-5}$), afin d'adapter les représentations de haut niveau au domaine médical.
+\end{enumerate}
+
+\section{Fonction de perte et optimisation}
+La fonction de perte utilisée est l'entropie croisée binaire (\textit{binary cross-entropy}), pondérée par les poids de classes. L'optimiseur Adam est utilisé, avec réduction adaptative du taux d'apprentissage (\textit{ReduceLROnPlateau}) et arrêt anticipé (\textit{EarlyStopping}) sur la métrique AUC de validation.
+
+\section{Interprétabilité — Grad-CAM}
+La méthode Grad-CAM \cite{selvaraju2017gradcam} est appliquée sur la dernière couche convolutive du DenseNet121 afin de générer des cartes de chaleur superposées aux radiographies, mettant en évidence les zones pulmonaires ayant le plus contribué à la décision du modèle.
+
+\chapter{Résultats expérimentaux}
+
+\section{Environnement d'exécution}
+Les expérimentations ont été menées sur Google Colab (GPU Tesla T4), avec TensorFlow/Keras. Le code source complet est fourni en annexe et dans le notebook Jupyter associé à ce rapport (\texttt{TB\_Detection\_CXR.ipynb}).
+
+\section{Métriques d'évaluation}
+Compte tenu de l'usage médical visé, les métriques suivantes sont retenues, avec une attention particulière portée à la \textbf{sensibilité} (rappel de la classe Tuberculosis), un faux négatif (patient tuberculeux classé Normal) étant plus critique qu'un faux positif :
+\begin{itemize}
+    \item Exactitude (\textit{Accuracy}) ;
+    \item Précision, Rappel (Sensibilité), F1-score ;
+    \item Aire sous la courbe ROC (AUC) ;
+    \item Matrice de confusion.
+\end{itemize}
+
+\section{Résultats comparatifs}
+\begin{table}[H]
+\centering
+\caption{Résultats comparatifs sur l'ensemble de test (à compléter après exécution du notebook)}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Modèle} & \textbf{Accuracy} & \textbf{Précision} & \textbf{Rappel} & \textbf{F1-score} & \textbf{AUC} \\
+\midrule
+CNN Baseline & -- & -- & -- & -- & -- \\
+DenseNet121 (fine-tuné) & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\label{tab:resultats}
+\end{table}
+
+\textit{Note : les valeurs de ce tableau doivent être renseignées par le groupe à partir des sorties effectivement obtenues lors de l'exécution du notebook \texttt{TB\_Detection\_CXR.ipynb} fourni.}
+
+\section{Matrices de confusion et courbes ROC}
+\textit{[Insérer ici les figures générées par le notebook : matrices de confusion et courbes ROC pour chaque modèle.]}
+
+\section{Visualisations Grad-CAM}
+\textit{[Insérer ici quelques exemples représentatifs de cartes de chaleur Grad-CAM sur des cas Tuberculosis correctement et incorrectement classés.]}
+
+\chapter{Discussion}
+
+\section{Interprétation des résultats}
+\textit{[Le groupe discutera ici, à partir des résultats obtenus : le modèle par transfert d'apprentissage surpasse-t-il le modèle baseline ? Sur quelles métriques ? Le déséquilibre des classes a-t-il été correctement compensé ?]}
+
+\section{Limites du projet}
+\begin{itemize}
+    \item Taille limitée du sous-ensemble public de radiographies tuberculeuses (700 images), pouvant restreindre la capacité de généralisation du modèle ;
+    \item Biais de source potentiel : les images proviennent d'hôpitaux et de populations spécifiques, potentiellement non représentatives du contexte épidémiologique et démographique congolais ;
+    \item Absence de validation externe sur des données locales (hôpitaux de Kinshasa ou d'autres provinces) ;
+    \item Un système de ce type ne peut se substituer à un diagnostic clinique confirmé (test bactériologique, GeneXpert, etc.) et doit être positionné comme outil d'aide à la décision, non de diagnostic autonome.
+\end{itemize}
+
+\section{Considérations éthiques}
+Tout déploiement clinique d'un tel outil devrait faire l'objet d'une validation prospective encadrée par des autorités sanitaires compétentes, garantir la confidentialité des données patients, et prévoir une supervision humaine systématique des décisions du modèle.
+
+\chapter{Conclusion et perspectives}
+
+Ce projet a permis de développer et de comparer deux approches de classification automatique de radiographies thoraciques pour l'aide au diagnostic de la tuberculose : un CNN entraîné \textit{from scratch} et un modèle par transfert d'apprentissage basé sur DenseNet121. L'utilisation de la méthode Grad-CAM a permis d'apporter un premier niveau d'interprétabilité aux décisions du modèle, condition importante pour une éventuelle adoption clinique.
+
+Les perspectives d'amélioration incluent : la constitution d'un jeu de données local représentatif du contexte congolais, l'exploration d'architectures plus récentes (Vision Transformers, EfficientNet), l'extension à la détection multi-pathologies pulmonaires (pneumonie, COVID-19), ainsi que le développement d'une application mobile ou web déployable dans les centres de santé à ressources limitées.
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}
